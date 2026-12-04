@@ -1006,6 +1006,12 @@
     </label>
     <div id="c-qr-note" style="font-size:11.5px;color:#6b7280;line-height:1.7;"></div>
 
+    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#374151;font-weight:700;margin-top:4px;cursor:pointer;">
+      <input type="checkbox" id="c-bc-on" checked onchange="buildContents()" style="width:16px;height:16px;cursor:pointer;">
+      ברקוד לסריקה של מספר התעודה בתחתית המדבקה
+    </label>
+    <div id="c-bc-note" style="font-size:11.5px;color:#6b7280;line-height:1.7;"></div>
+
     <div class="btn-row">
       <button class="btn-blue" onclick="buildContents()">👁 תצוגה מקדימה</button>
       <button class="btn-gray" onclick="clearContents()">🗑 נקה</button>
@@ -1395,6 +1401,7 @@
       <strong>קטלוג מוצרים מאקסל</strong> — A=מק"ט, B=תיאור. נשמר אוטומטית<br>
       <strong>חיפוש דו-כיווני</strong> — חפש במק"ט או בתיאור — ממלא את שני השדות<br>
       <strong>עמודת כמות</strong> + סיכום פריטים ויחידות בתחתית<br>
+      <strong>ברקוד מספר תעודה</strong> — CODE128 לסריקה בתחתית המדבקה (ניתן לכבות)<br>
       <strong>ניהול שורות</strong> — ＋ להוסיף | ✕ למחוק | מדבקה אחת עם גלילה פנימית
     </div>
   </div>
@@ -2674,6 +2681,21 @@ function renderC128Img(text, containerId, opts){
   return true;
 }
 
+/* CODE128 כתמונת data URL — לשילוב ישיר בתוך HTML של מדבקה */
+function c128DataURL(text, W, H){
+  const mods = C128.toModules(String(text||'').trim());
+  if(!mods) return '';
+  W = W || 4; H = H || 80;
+  const quiet = 10;
+  const cv = document.createElement('canvas');
+  cv.width = (mods.length + quiet*2) * W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle = '#000';
+  for(let i=0;i<mods.length;i++) if(mods[i]==='1') ctx.fillRect((quiet+i)*W, 0, W, H);
+  return cv.toDataURL('image/png');
+}
+
 /* ═══════════════════════════════════════════════════════════════
    PDF417 — ברקוד פסים שכבתי, מנוע מובנה
    בניגוד ל-CODE128, התקן כולל הצהרת קידוד (ECI) ולכן העברית
@@ -3113,6 +3135,14 @@ function buildContents(){
 
   const qrOn  = document.getElementById('c-qr-on').checked;
   const note  = document.getElementById('c-qr-note');
+  const bcNote = document.getElementById('c-bc-note');
+  if(bcNote){
+    const bcOn = document.getElementById('c-bc-on')?.checked;
+    bcNote.innerHTML = !bcOn ? ''
+      : qrOn ? 'בעיצוב עם QR הסריקה היא של ה-QR (מק״ט) — הברקוד של התעודה מופיע רק בעיצוב הטבלה.'
+      : doc  ? '<span style="color:#166534;">✓ ברקוד יקודד: <b>' + esc(doc) + '</b></span>'
+             : '<span style="color:#b45309;">⚠️ הזן מספר תעודה כדי שיודפס ברקוד.</span>';
+  }
 
   // ── עם QR: פיצול אוטומטי — פריט אחד לכל מדבקה ──
   const groups = [];
@@ -3143,13 +3173,15 @@ function contLabel(rows, doc, qrOn, gi, gTotal){
   const itemCount = rows.length;
   const LBL_H = { '10x7':60, '10x5':50, '10x10':100, '15x10':100 }[currentSize] || 60;
 
+  /* במדבקה נמוכה (10×5) עם ברקוד — מספר התעודה מודפס מתחת לברקוד בלבד, כדי לפנות מקום לפריטים */
+  const compactDoc = !qrOn && doc && LBL_H < 60 && document.getElementById('c-bc-on')?.checked;
   const head = `
     <div style="background:#111;color:white;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:5px 14px;height:32px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden;">
       <span style="font-size:12px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📦 אפקון טכנולוגיות בע״מ</span>
       <span style="background:white;color:#111;font-size:11px;font-weight:900;padding:2px 10px;border-radius:3px;">תכולת אריזה</span>
       <span style="font-size:11px;font-weight:900;text-align:left;">${gTotal > 1 ? (gi+1) + '/' + gTotal : ''}</span>
     </div>
-    ${doc ? `<div style="height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-bottom:1.5px solid #111;overflow:hidden;gap:6px;padding:0 14px;"><span style="font-size:14px;font-weight:900;color:#111;white-space:nowrap;flex-shrink:0;">מספר תעודה</span><span style="font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(doc)}</span></div>` : ''}`;
+    ${doc && !compactDoc ? `<div style="height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-bottom:1.5px solid #111;overflow:hidden;gap:6px;padding:0 14px;"><span style="font-size:14px;font-weight:900;color:#111;white-space:nowrap;flex-shrink:0;">מספר תעודה</span><span style="font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(doc)}</span></div>` : ''}`;
 
   const d = document.createElement('div');
   d.className = 'label-contents';
@@ -3208,6 +3240,18 @@ function contLabel(rows, doc, qrOn, gi, gTotal){
 
   const totalQty = rows.reduce((s,r)=>s+(parseInt(r.qt)||0),0);
 
+  /* ברקוד CODE128 של מספר התעודה — לרוחב המדבקה, לסריקה באקדח */
+  const bcOn  = document.getElementById('c-bc-on')?.checked;
+  const bcSrc = (bcOn && doc) ? c128DataURL(doc) : '';
+  const bcH   = LBL_H >= 90 ? 48 : LBL_H >= 60 ? 32 : 26;
+  const bcStrip = bcSrc ? `
+    <div style="border-top:2px solid #111;padding:3px 10px 2px;flex-shrink:0;background:#fff;display:flex;flex-direction:column;align-items:center;">
+      <img src="${bcSrc}" alt="" style="width:100%;height:${bcH}px;display:block;image-rendering:pixelated;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+      ${compactDoc
+        ? `<span style="font-size:12px;font-weight:900;color:#111;line-height:1.15;">מספר תעודה <span style="letter-spacing:1.5px;direction:ltr;unicode-bidi:isolate;">${esc(doc)}</span></span>`
+        : `<span style="font-size:10px;font-weight:900;color:#111;letter-spacing:2px;direction:ltr;font-family:monospace;line-height:1.1;">${esc(doc)}</span>`}
+    </div>` : '';
+
   d.innerHTML = head + `
     <div style="flex-shrink:0;display:flex;align-items:center;padding:5px 14px;border-bottom:1.5px solid #111;background:#f0f0f0;gap:0;">
       <div style="font-size:12px;font-weight:900;color:#111;white-space:nowrap;">מק״ט</div>
@@ -3220,7 +3264,7 @@ function contLabel(rows, doc, qrOn, gi, gTotal){
     <div style="border-top:1.5px solid #111;padding:6px 14px;font-size:13px;font-weight:900;color:#111;display:flex;justify-content:center;gap:40px;flex-shrink:0;">
       <span>סה״כ פריטים: ${rows.length}</span>
       <span>סה״כ יחידות: ${totalQty}</span>
-    </div>`;
+    </div>${bcStrip}`;
   return d;
 }
 let locList = [];   // all generated location codes
@@ -7197,7 +7241,7 @@ let liveApplying = false;
 let liveTimer = null;
 let liveOutAt = 0, liveInAt = 0;      // מתי נשלח / התקבל בפעם האחרונה
 let liveOutRaw = '', liveInRaw = '', liveApplied = 0;
-const LIVE_VER = '6.7';   // מקור האמת היחיד למספר הגרסה
+const LIVE_VER = '6.8';   // מקור האמת היחיד למספר הגרסה
 const LIVE_KEY = 'afkon_live';
 
 /* שורת אבחון — מראה אם ההקלדה באמת יוצאת ונכנסת */
