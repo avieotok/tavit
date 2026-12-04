@@ -1406,7 +1406,7 @@
       <strong>פורמט:</strong> <span style="font-family:monospace;font-weight:700;background:#e8f5e9;padding:1px 5px;border-radius:3px;">12RA1</span> = עמודה 12 | צד R | מדור A | מדף 1<br>
       <strong>טווח מדורים</strong> — בחר A עד Z (למשל A עד C — יצור 3 מדורים)<br>
       <strong>מצבי הדפסה</strong> — כל המדבקות / טווח מס' X עד Y / מדבקה בודדת מרשימה<br>
-      <strong>ברקוד Code 39</strong> — ניתן לסריקה | פירוט עמודה/צד/מדור/מדף בצד
+      <strong>ברקוד CODE128</strong> — ניתן לסריקה | פירוט עמודה/צד/מדור/מדף בצד
     </div>
   </div>
 
@@ -1415,7 +1415,7 @@
     <h2>🏷️ מדבקת פריטים</h2>
     <div style="background:#f8f8f8;border-radius:8px;padding:14px 16px;font-size:13px;color:#333;line-height:2.2;border-right:3px solid #9333ea;">
       <strong>מק"ט + תיאור</strong> — חיפוש דו-כיווני מהקטלוג<br>
-      <strong>GR</strong> — 9 קוביות + קידומת GR אוטומטית | ברקוד Code 39 ניתן לסריקה<br>
+      <strong>GR</strong> — 9 קוביות + קידומת GR אוטומטית | ברקוד CODE128 ניתן לסריקה<br>
       <strong>תאריך הקמה</strong> — ברירת מחדל: היום | מיקום ופרויקט — לא יוצגו אם ריקים<br>
       <strong>🆕 טווח מק"טים</strong> — ממק"ט עד מק"ט — מדבקה לכל פריט בטווח, GR עולה אוטומטית<br>
       <em style="color:#9333ea;">💡 קטלוג פרויקטים משותף עם טאב המשלוח</em>
@@ -1888,9 +1888,9 @@
       <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.6px;margin-bottom:8px;">תבניות עיצוב שמורות</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="tpl-sel-tw" style="font-family:Heebo,sans-serif;font-size:13px;padding:8px 10px;border:1.5px solid #ddd;border-radius:6px;outline:none;flex:1;min-width:160px;"></select>
-        <button type="button" onclick="tplUse('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#111;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">החל</button>
-        <button type="button" onclick="tplSave('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">💾 שמור נוכחי</button>
-        <button type="button" onclick="tplDelete('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:9px 12px;cursor:pointer;">מחק</button>
+        <button type="button" onclick="tplUse('tw')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#111;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">החל</button>
+        <button type="button" onclick="tplSave('tw')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">💾 שמור נוכחי</button>
+        <button type="button" onclick="tplDelete('tw')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:9px 12px;cursor:pointer;">מחק</button>
       </div>
       <div id="tpl-info-tw" style="display:none;font-size:11.5px;font-weight:700;color:#166534;margin-top:6px;"></div>
       <div style="font-size:11.5px;color:#6b7280;line-height:1.7;margin-top:5px;">
@@ -2013,9 +2013,9 @@
       <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.6px;margin-bottom:8px;">תבניות עיצוב שמורות</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="tpl-sel-sku" style="font-family:Heebo,sans-serif;font-size:13px;padding:8px 10px;border:1.5px solid #ddd;border-radius:6px;outline:none;flex:1;min-width:160px;"></select>
-        <button type="button" onclick="tplUse('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#111;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">החל</button>
-        <button type="button" onclick="tplSave('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">💾 שמור נוכחי</button>
-        <button type="button" onclick="tplDelete('' + scope + '')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:9px 12px;cursor:pointer;">מחק</button>
+        <button type="button" onclick="tplUse('sku')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#111;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">החל</button>
+        <button type="button" onclick="tplSave('sku')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;">💾 שמור נוכחי</button>
+        <button type="button" onclick="tplDelete('sku')" style="font-family:Heebo;font-size:12px;font-weight:700;background:#fff;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:9px 12px;cursor:pointer;">מחק</button>
       </div>
       <div id="tpl-info-sku" style="display:none;font-size:11.5px;font-weight:700;color:#166534;margin-top:6px;"></div>
       <div style="font-size:11.5px;color:#6b7280;line-height:1.7;margin-top:5px;">
@@ -3114,7 +3114,7 @@ function buildContents(){
   const qrOn  = document.getElementById('c-qr-on').checked;
   const note  = document.getElementById('c-qr-note');
 
-  // ── עם QR: פיצול אוטומטי למדבקות של 2 פריטים ──
+  // ── עם QR: פיצול אוטומטי — פריט אחד לכל מדבקה ──
   const groups = [];
   if(qrOn && rows.length > CONT_QR_MAX){
     for(let i = 0; i < rows.length; i += CONT_QR_MAX) groups.push(rows.slice(i, i + CONT_QR_MAX));
@@ -3734,6 +3734,19 @@ function getBoxValue(groupId){
   return boxes.map(b=>b.value||'0').join('');
 }
 
+/* מילוי קבוצת קוביות מערך שמור (למשל משחזור היסטוריה) — בלי להפעיל מילוי אוטומטי */
+function setBoxGroup(groupId, val){
+  const boxes = Array.from(document.querySelectorAll(`.digit-box[data-group="${groupId}"]`))
+                     .sort((a,b)=>+a.dataset.idx - +b.dataset.idx);
+  const digits = String(val || '').replace(/\D/g,'');
+  const h = document.getElementById(groupId);
+  if(!boxes.length){ if(h) h.value = digits; return; }
+  if(!digits || /^0+$/.test(digits)){ clearBoxGroup(groupId); return; }
+  const full = digits.slice(-boxes.length).padStart(boxes.length, '0');
+  boxes.forEach((b,i)=>{ b.value = full[i]; b.classList.add('filled'); });
+  if(h) h.value = full;
+}
+
 function clearBoxGroup(groupId){
   document.querySelectorAll(`.digit-box[data-group="${groupId}"]`).forEach(b=>{b.value='';b.classList.remove('filled');});
   const h=document.getElementById(groupId);if(h)h.value='';
@@ -4198,14 +4211,19 @@ function restoreHistory(idx){
     if(h.type==='ship'){
       switchTab('ship');
       Object.entries(h.data).forEach(([id,val])=>{ const el=document.getElementById(id); if(el) el.value=val; });
+      setBoxGroup('f-doc',      h.data['f-doc']);
+      setBoxGroup('f-proj-num', h.data['f-proj-num']);
+      const ord = document.getElementById('f-order'); if(ord) onOrderInput(ord);
       buildShipping();
     } else if(h.type==='item'){
       switchTab('item');
       Object.entries(h.data).forEach(([id,val])=>{ const el=document.getElementById(id); if(el) el.value=val; });
+      setBoxGroup('it-gr',       h.data['it-gr']);
+      setBoxGroup('it-proj-num', h.data['it-proj-num']);
       buildItem();
     } else if(h.type==='cont'){
       switchTab('cont');
-      if(h.data.doc)   document.getElementById('c-doc').value   = h.data.doc;
+      setBoxGroup('c-doc', h.data.doc || '');
       document.getElementById('items-body').innerHTML=''; rowCount=0;
       (h.data.rows||[]).forEach(r=>addRow(r.mk,r.ds,r.qt));
       buildContents();
@@ -4447,6 +4465,7 @@ function saveCurrentToHistory(){
       'f-total':     document.getElementById('f-total')?.value||'1',
       'f-proj-num':  document.getElementById('f-proj-num')?.value||'',
       'f-proj-desc': document.getElementById('f-proj-desc')?.value||'',
+      'f-order':     document.getElementById('f-order')?.value||'',
     });
 
   } else if(activeTab.includes('תכולת') || activeTab.includes('אריזה')){
@@ -4536,7 +4555,7 @@ function printAll(){
     + '<meta charset="UTF-8">'
     + '<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;900&display=swap" rel="stylesheet">'
     + '<style>'
-    + '@page{size:' + ps.w + ' ' + ps.h + ' ' + orientation + ';margin:5mm}'
+    + '@page{size:' + ps.w + ' ' + ps.h + ' ' + orientation + ';margin:0}'
     + '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}'
     + 'html,body{margin:0;padding:0;width:' + ps.w + ';background:white;font-family:Heebo,Arial,sans-serif;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
     // מדבקה = עמוד אחד בדיוק
@@ -6411,7 +6430,7 @@ function buildTW(silent){
   for(let s = 0; s < sheets; s++){
     const title = document.createElement('div');
     title.className = 'tw-sheet-title';
-    title.textContent = 'גיליון ' + (s+1) + ' מתוך ' + sheets + ' — ' + (twGeo.name || '') + ' (' + twN() + ' מדבקות)';
+    title.textContent = 'גיליון ' + (s+1) + ' מתוך ' + sheets + ' — ' + twGeo.cols + '×' + twGeo.rows + ' (' + twN() + ' מדבקות)';
     area.appendChild(title);
 
     const wrap  = document.createElement('div');
@@ -7178,7 +7197,7 @@ let liveApplying = false;
 let liveTimer = null;
 let liveOutAt = 0, liveInAt = 0;      // מתי נשלח / התקבל בפעם האחרונה
 let liveOutRaw = '', liveInRaw = '', liveApplied = 0;
-const LIVE_VER = '6.6';   // מקור האמת היחיד למספר הגרסה
+const LIVE_VER = '6.7';   // מקור האמת היחיד למספר הגרסה
 const LIVE_KEY = 'afkon_live';
 
 /* שורת אבחון — מראה אם ההקלדה באמת יוצאת ונכנסת */
