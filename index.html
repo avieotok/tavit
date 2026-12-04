@@ -813,6 +813,71 @@
 
   <div id="sync-status-box" style="font-size:13px;font-weight:700;padding:10px 12px;border-radius:8px;background:#f3f4f6;color:#374151;">טוען…</div>
 
+  <!-- בחירת שיטת הסנכרון -->
+  <div style="display:flex;gap:0;background:#f0f0f0;border-radius:8px;padding:3px;width:100%;">
+    <button type="button" id="sync-tab-gh" onclick="ghShowTab('gh')"
+      style="flex:1;font-family:Heebo,sans-serif;font-size:13px;font-weight:700;border:none;border-radius:6px;padding:8px;cursor:pointer;background:#111;color:#fff;">🐙 GitHub</button>
+    <button type="button" id="sync-tab-fb" onclick="ghShowTab('fb')"
+      style="flex:1;font-family:Heebo,sans-serif;font-size:13px;font-weight:700;border:none;border-radius:6px;padding:8px;cursor:pointer;background:transparent;color:#555;">🔥 Firebase</button>
+  </div>
+
+  <!-- ═══ סנכרון דרך GitHub ═══ -->
+  <div id="sync-gh-box" style="display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:11.5px;color:#6b7280;line-height:1.7;">
+      הנתונים נשמרים בקובץ Gist פרטי בחשבון ה-GitHub שלך, ומתעדכנים בין המכשירים בערך כל 10 שניות.
+      הטוקן נשמר <strong>רק במכשיר הזה</strong> — לא בגיבוי, לא באתר ולא בענן.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:5px;">
+      <label style="font-size:12px;font-weight:700;color:#374151;">טוקן GitHub (מתחיל ב-ghp_ · הרשאת gist בלבד)</label>
+      <input id="sync-gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"
+        style="font-family:monospace;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;direction:ltr;text-align:left;">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" onclick="ghConnect()" style="font-family:Heebo,sans-serif;font-size:13px;font-weight:700;background:#16a34a;color:white;border:none;border-radius:7px;padding:9px 16px;cursor:pointer;">🔗 התחבר וסנכרן</button>
+      <button type="button" onclick="ghSyncNow()" style="font-family:Heebo,sans-serif;font-size:13px;font-weight:700;background:#111;color:white;border:none;border-radius:7px;padding:9px 16px;cursor:pointer;">🔄 סנכרן עכשיו</button>
+      <button type="button" onclick="ghDisconnect()" style="font-family:Heebo,sans-serif;font-size:13px;font-weight:700;background:#fee2e2;color:#dc2626;border:none;border-radius:7px;padding:9px 16px;cursor:pointer;">נתק</button>
+    </div>
+    <div id="sync-gh-info" style="font-size:11.5px;font-weight:700;color:#374151;background:#f8f8f8;border-radius:8px;padding:9px 12px;line-height:1.9;"></div>
+
+    <details style="border:1px solid #eee;border-radius:8px;padding:8px 12px;" open>
+      <summary style="font-size:12px;font-weight:700;color:#374151;cursor:pointer;">📱 חיבור מכשיר נוסף (מסופון Zebra / טלפון) בסריקה</summary>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:#6b7280;line-height:1.7;">
+        <div><strong>1. במכשיר המחובר</strong> (המחשב):</div>
+        <button type="button" onclick="ghShowQR()" style="font-family:Heebo;font-size:12.5px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;width:fit-content;">▦ הצג קוד QR לחיבור</button>
+        <div id="sync-gh-qr" style="display:none;"></div>
+        <div><strong>2. במכשיר החדש:</strong> פתח את האפליקציה ← ☁️ ← GitHub, לחץ בתוך השדה הבא, וסרוק את הקוד שעל מסך המחשב עם הסורק.</div>
+        <input id="sync-gh-pair" type="text" autocomplete="off" spellcheck="false" oninput="ghPairInput(this)"
+          placeholder="לחץ כאן וסרוק את קוד ה-QR"
+          style="font-family:monospace;font-size:14px;padding:9px 12px;border:1.5px dashed #0891b2;border-radius:8px;direction:ltr;text-align:left;">
+      </div>
+    </details>
+    <details style="border:1px solid #eee;border-radius:8px;padding:8px 12px;" open>
+      <summary style="font-size:12px;font-weight:700;color:#374151;cursor:pointer;">💼 כניסה ממחשב אחר (למשל מחשב העבודה) עם סיסמה</summary>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:#6b7280;line-height:1.7;">
+        <div id="sync-pw-seal-box" style="display:flex;flex-direction:column;gap:6px;">
+          <div><strong>פעם אחת, במכשיר המחובר:</strong> בחר סיסמה. הטוקן יישמר בחשבון ה-GitHub שלך <strong>מוצפן</strong> בסיסמה הזו — בלי הסיסמה אי אפשר לפתוח אותו.</div>
+          <input id="sync-pw-new" type="password" autocomplete="new-password" placeholder="סיסמה — לפחות 10 תווים"
+            style="font-family:Heebo,sans-serif;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;">
+          <input id="sync-pw-new2" type="password" autocomplete="new-password" placeholder="הקלד שוב את הסיסמה"
+            style="font-family:Heebo,sans-serif;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;">
+          <button type="button" onclick="ghSeal()" style="font-family:Heebo;font-size:12.5px;font-weight:700;background:#7c3aed;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;width:fit-content;">🔐 שמור טוקן מוצפן בחשבון</button>
+        </div>
+        <div style="border-top:1px dashed #e5e7eb;padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+          <div><strong>במחשב החדש:</strong> הזן שם משתמש ב-GitHub ואת הסיסמה. הטוקן ייפתח וישמר בדפדפן הזה.</div>
+          <input id="sync-pw-user" type="text" autocomplete="username" spellcheck="false" placeholder="שם משתמש ב-GitHub"
+            style="font-family:monospace;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;direction:ltr;text-align:left;">
+          <input id="sync-pw-pass" type="password" autocomplete="current-password" placeholder="הסיסמה"
+            style="font-family:Heebo,sans-serif;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;">
+          <button type="button" onclick="ghUnseal()" style="font-family:Heebo;font-size:12.5px;font-weight:700;background:#16a34a;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;width:fit-content;">🔓 התחבר עם סיסמה</button>
+        </div>
+        <div id="sync-pw-msg" style="font-weight:700;"></div>
+      </div>
+    </details>
+    <a href="#" onclick="ghForget(event)" style="font-size:11px;color:#9ca3af;width:fit-content;">מחק את הטוקן מהמכשיר הזה</a>
+  </div>
+
+  <!-- ═══ סנכרון דרך Firebase ═══ -->
+  <div id="sync-fb-box" style="display:none;flex-direction:column;gap:12px;">
   <div style="display:flex;flex-direction:column;gap:5px;">
     <label style="font-size:12px;font-weight:700;color:#374151;">קוד סנכרון (אותו קוד בכל המכשירים — טלפון ומחשב)</label>
     <input id="sync-code" type="text" placeholder="לדוגמה: afkon-2026" autocomplete="off" style="font-family:Heebo,sans-serif;font-size:14px;padding:9px 12px;border:1.5px solid #ddd;border-radius:8px;direction:ltr;text-align:left;">
@@ -843,6 +908,7 @@
     <input type="checkbox" id="sync-live" checked onchange="liveToggle(this.checked)" style="width:17px;height:17px;cursor:pointer;">
     ⌨️ סנכרון הקלדה חי — מה שממלאים בטלפון מופיע מיד במחשב
   </label>
+  </div>
   <div style="border-top:1px solid #eee;margin-top:14px;padding-top:12px;">
     <div style="font-size:11px;font-weight:700;color:#888;letter-spacing:.6px;margin-bottom:8px;">גיבוי ושחזור</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -5049,7 +5115,7 @@ loadContDesign();
     try{ return Function('return (' + t + ')')(); }catch(e){ return null; }
   }
 
-  function setStatus(state){
+  function setStatus(state, msg){
     const btn = document.getElementById('sync-btn');
     const lab = document.getElementById('sync-label');
     const ico = document.getElementById('sync-icon');
@@ -5068,7 +5134,7 @@ loadContDesign();
     };
     const m = M[state] || M.off;
     btn.style.background = m[0]; if(ico) ico.textContent = m[1]; if(lab) lab.textContent = m[2];
-    if(box){ box.textContent = m[3]; box.style.background = state==='synced' ? '#dcfce7' : state==='error'||state==='nolib' ? '#fee2e2' : '#f3f4f6';
+    if(box){ box.textContent = msg || m[3]; box.style.background = state==='synced' ? '#dcfce7' : state==='error'||state==='nolib' ? '#fee2e2' : '#f3f4f6';
              box.style.color = state==='synced' ? '#166534' : state==='error'||state==='nolib' ? '#991b1b' : '#374151'; }
   }
 
@@ -5296,7 +5362,10 @@ loadContDesign();
     const s = snapshot();
     if(s !== lastSnap){ lastSnap = s; schedulePush(); }
   }, 1200);
-  if(localStorage.getItem(CFG_KEY) && localStorage.getItem(CODE_KEY)) connect();
+  // ממשק משותף למנוע הסנכרון של GitHub
+  window._syncCore = { gatherBundle, applyRemote, setStatus, keys: SYNC_KEYS.slice() };
+  if(localStorage.getItem('afkon_sync_mode') === 'github'){ /* מנוע GitHub מתחבר בעצמו */ }
+  else if(localStorage.getItem(CFG_KEY) && localStorage.getItem(CODE_KEY)) connect();
   else if(localStorage.getItem(CFG_KEY)) setStatus('nocode');
 })();
 </script>
@@ -7294,7 +7363,7 @@ let liveApplying = false;
 let liveTimer = null;
 let liveOutAt = 0, liveInAt = 0;      // מתי נשלח / התקבל בפעם האחרונה
 let liveOutRaw = '', liveInRaw = '', liveApplied = 0;
-const LIVE_VER = '6.9';   // מקור האמת היחיד למספר הגרסה
+const LIVE_VER = '7.0';   // מקור האמת היחיד למספר הגרסה
 const LIVE_KEY = 'afkon_live';
 
 /* שורת אבחון — מראה אם ההקלדה באמת יוצאת ונכנסת */
@@ -7366,7 +7435,7 @@ function livePush(now){
       const sent = (typeof window._liveSend === 'function') ? window._liveSend(payload) : false;
       // 2. גיבוי: שמירה מקומית שנדחפת גם בחבילה הרגילה
       localStorage.setItem(LIVE_KEY, raw);
-      if(!sent && typeof syncNow === 'function') syncNow();
+      if(!sent && !window._ghActive && typeof syncNow === 'function') syncNow();
       liveDiag();
     }catch(e){}
   };
@@ -7451,7 +7520,7 @@ function bkKeys(){
 }
 
 /* מפתחות שלא נכנסים לגיבוי: תוכן טופס רגעי, ומזהי המכשיר */
-const BK_SKIP = ['afkon_live','afkon_live_on'];
+const BK_SKIP = ['afkon_live','afkon_live_on','afkon_gh_token'];   // הטוקן לא יוצא מהמכשיר
 
 function bkExport(){
   const data = { _app:'afkon-labels', _ver:LIVE_VER, _at:new Date().toISOString(), items:{} };
@@ -7545,7 +7614,7 @@ function bkImport(input){
 
     // הגדרות הסנכרון של המכשיר הזה נשמרות כברירת מחדל,
     // אחרת שחזור מגיבוי של טלפון היה מנתק את המחשב מהחדר שלו
-    const syncKeys = ['afkon_fb_cfg','afkon_sync_code'];
+    const syncKeys = ['afkon_fb_cfg','afkon_sync_code','afkon_sync_mode','afkon_gh_gist'];
     const hasSync  = syncKeys.some(k=> keys.indexOf(k) !== -1);
     let takeSync = false;
     if(hasSync) takeSync = confirm('לשחזר גם את הגדרות הסנכרון מהגיבוי?\n\n'
@@ -8023,6 +8092,394 @@ function catImportFile(input){
     rd.readAsArrayBuffer(f);
   }
 }
+
+/* ═══════════════════════════════════════════
+   סנכרון דרך GitHub Gist
+   כל מכשיר מחזיק טוקן משלו (הרשאת gist בלבד) ששמור רק אצלו.
+   הנתונים נשמרים בקובץ אחד ב-Gist פרטי, ונמשכים כל ~10 שניות.
+   בקשה שלא השתנתה מחזירה 304 ואינה נספרת במכסת הבקשות של GitHub.
+   ═══════════════════════════════════════════ */
+(function(){
+  const API = 'https://api.github.com', FILE = 'afkon-labels-sync.json';
+  const K_TOKEN = 'afkon_gh_token', K_GIST = 'afkon_gh_gist', K_MODE = 'afkon_sync_mode';
+  const POLL_MS = 10000, POLL_HIDDEN_MS = 60000;
+  const D = window._ghDiag = { user:'', pulls:0, pushes:0, lastIn:0, lastOut:0, err:'', warn:'' };
+  let on = false, busy = false, pending = false, etag = '', lastSnap = '', lastRemoteTs = 0;
+  let pollT = null, pushT = null, qrT = null;
+
+  const core = ()=> window._syncCore;
+  const tok  = ()=> { try{ return (localStorage.getItem(K_TOKEN) || '').trim(); }catch(e){ return ''; } };
+  const gid  = ()=> { try{ return localStorage.getItem(K_GIST) || ''; }catch(e){ return ''; } };
+  const devId= ()=> window._syncDeviceId || '';
+  const TOKEN_RE = /^(ghp_|gho_|github_pat_)[A-Za-z0-9_]{20,}$/;
+
+  /* תמונת מצב של הנתונים המסונכרנים — בלי תוכן הטופס הרגעי */
+  function snap(){
+    const c = core(); if(!c) return '';
+    return c.keys.filter(k=>k !== 'afkon_live').map(k=>localStorage.getItem(k)).join('\u0001');
+  }
+  function bundle(){ const b = core().gatherBundle(); b.afkon_live = null; return b; }
+
+  function api(path, opt){
+    opt = opt || {};
+    const headers = Object.assign({ Authorization:'Bearer ' + tok(), Accept:'application/vnd.github+json' }, opt.headers || {});
+    return fetch(API + path, Object.assign({}, opt, { headers, cache:'no-store' }));
+  }
+
+  function errText(e){
+    if(e && typeof e.status === 'number'){
+      if(e.status === 401) return 'הטוקן לא תקין, פג תוקפו או שבוטל. צור טוקן חדש והזן אותו.';
+      if(e.status === 403 || e.status === 429) return 'GitHub הגביל זמנית את מספר הבקשות, או שלטוקן אין הרשאת gist. ינסה שוב בעוד דקה.';
+      if(e.status === 404) return 'קובץ הסנכרון לא נמצא — ייווצר מחדש.';
+      return 'שגיאת GitHub (' + e.status + ')';
+    }
+    return 'אין חיבור לאינטרנט — ינסה שוב אוטומטית.';
+  }
+
+  function status(state, msg){
+    try{ core().setStatus(state, msg); }catch(e){}
+    ghInfo();
+  }
+
+  /* מאתר את קובץ הסנכרון בחשבון, ואם אין — יוצר Gist פרטי חדש */
+  async function ensureGist(){
+    let id = gid();
+    if(id) return id;
+    const r = await api('/gists?per_page=100');
+    if(!r.ok) throw r;
+    const list = await r.json();
+    const g = (list || []).find(x => x && x.files && x.files[FILE]);
+    if(g) id = g.id;
+    else {
+      const c = await api('/gists', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ description:'Afcon labels — sync data (do not edit)', public:false,
+                               files:{ [FILE]:{ content: JSON.stringify(bundle()) } } }) });
+      if(!c.ok) throw c;
+      id = (await c.json()).id;
+    }
+    localStorage.setItem(K_GIST, id);
+    etag = '';
+    return id;
+  }
+
+  async function readFile(j){
+    const f = j && j.files && j.files[FILE];
+    if(!f) return null;
+    let txt = f.content;
+    if(f.truncated && f.raw_url){                      // קובץ מעל 1MB — קוראים את הגרסה המלאה
+      const rr = await fetch(f.raw_url, { cache:'no-store' });
+      txt = await rr.text();
+    }
+    try{ return JSON.parse(txt); }catch(e){ return null; }
+  }
+
+  async function push(id){
+    status('syncing', 'שולח ל-GitHub…');
+    const r = await api('/gists/' + id, { method:'PATCH', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ files:{ [FILE]:{ content: JSON.stringify(bundle()) } } }) });
+    if(!r.ok) throw r;
+    etag = '';
+    D.pushes++; D.lastOut = Date.now();
+  }
+
+  /* מחזור אחד: משיכה ממרחוק, איחוד, ואם צריך — דחיפה */
+  async function cycle(wantPush){
+    if(!on) return;
+    if(busy){ if(wantPush) pending = true; return; }
+    busy = true;
+    try{
+      const id = await ensureGist();
+      const r = await api('/gists/' + id, { headers: etag ? { 'If-None-Match': etag } : {} });
+      D.pulls++;
+      if(r.status === 404){ localStorage.removeItem(K_GIST); etag = ''; throw r; }
+      let needPush = !!wantPush;
+      if(r.status !== 304){
+        if(!r.ok) throw r;
+        etag = r.headers.get('ETag') || '';
+        const b = await readFile(await r.json());
+        if(!b) needPush = true;                                  // קובץ ריק — זורעים אותו
+        else if(b._device !== devId() && b._ts !== lastRemoteTs){
+          lastRemoteTs = b._ts || 0;
+          D.lastIn = Date.now();
+          b.afkon_live = null;                                   // הקלדה חיה לא עוברת בערוץ האיטי
+          const hadLocal = snap() !== lastSnap;                  // שינויים מקומיים שעוד לא נשלחו
+          const res = core().applyRemote(b);
+          lastSnap = snap();
+          if(res && res.remoteBroughtNew) ghToast('🔄 התקבלו נתונים חדשים מ-GitHub');
+          if((res && res.addedToLocal) || hadLocal) needPush = true;
+        }
+      }
+      if(!needPush && snap() !== lastSnap) needPush = true;
+      if(needPush) await push(id);
+      lastSnap = snap();
+      D.err = '';
+      status('synced', 'מחובר ל-GitHub ✓ — הנתונים מתעדכנים בין המכשירים כל כ-10 שניות.');
+    }catch(e){
+      D.err = errText(e);
+      status('error', '⚠️ ' + D.err);
+    }finally{
+      busy = false;
+      if(pending){ pending = false; setTimeout(()=>cycle(true), 400); }
+    }
+  }
+
+  function schedulePoll(){
+    clearTimeout(pollT);
+    if(!on) return;
+    pollT = setTimeout(async ()=>{ await cycle(false); schedulePoll(); },
+                       document.hidden ? POLL_HIDDEN_MS : POLL_MS);
+  }
+  function schedulePush(){
+    if(!on) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(()=>cycle(true), 1500);
+  }
+
+  function start(){
+    if(!tok() || !core()) return false;
+    on = true; window._ghActive = true;
+    lastSnap = '';                 // מחזור ראשון תמיד מאחד ודוחף
+    status('connecting', 'מתחבר ל-GitHub…');
+    cycle(false).then(schedulePoll);
+    return true;
+  }
+  function stop(){
+    on = false; window._ghActive = false;
+    clearTimeout(pollT); clearTimeout(pushT);
+  }
+
+  // גלאי שינויים מקומיים
+  setInterval(()=>{ if(on && !busy && snap() !== lastSnap) schedulePush(); }, 1500);
+  document.addEventListener('visibilitychange', ()=>{ if(on && !document.hidden){ cycle(false); schedulePoll(); } });
+  window.addEventListener('online', ()=>{ if(on) cycle(false); });
+
+  function ghToast(text){
+    let t = document.getElementById('sync-toast');
+    if(!t){
+      t = document.createElement('div'); t.id = 'sync-toast';
+      t.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#16a34a;color:#fff;'
+        + 'font-family:Heebo,sans-serif;font-weight:800;font-size:14px;padding:11px 20px;border-radius:10px;'
+        + 'box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:100001;text-align:center;';
+      document.body.appendChild(t);
+    }
+    t.textContent = text; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(()=>{ t.style.display = 'none'; }, 3500);
+  }
+
+  function ghInfo(){
+    const el = document.getElementById('sync-gh-info');
+    if(!el) return;
+    const ago = t => !t ? '—' : (Math.round((Date.now() - t)/1000) + ' שניות');
+    if(!tok()){ el.innerHTML = '<span style="color:#9ca3af;">לא הוזן טוקן במכשיר הזה.</span>'; return; }
+    el.innerHTML =
+        '<div>מצב: <strong>' + (on ? '<span style="color:#166534;">פעיל</span>' : 'מנותק') + '</strong>'
+      +   (D.user ? ' · חשבון: <strong style="direction:ltr;display:inline-block;">' + esc(D.user) + '</strong>' : '') + '</div>'
+      + '<div>קובץ סנכרון: <strong style="direction:ltr;display:inline-block;">' + (gid() ? esc(gid().slice(0,8)) + '…' : '—') + '</strong></div>'
+      + '<div>⬆ נשלח: ' + ago(D.lastOut) + ' · ⬇ התקבל ממכשיר אחר: ' + ago(D.lastIn) + '</div>'
+      + (D.warn ? '<div style="color:#b45309;">⚠ ' + esc(D.warn) + '</div>' : '')
+      + (D.err  ? '<div style="color:#b91c1c;">⚠ ' + esc(D.err) + '</div>' : '');
+  }
+  setInterval(ghInfo, 2000);
+
+  /* ── פעולות הכפתורים ── */
+  window.ghShowTab = function(t){
+    ['gh','fb'].forEach(k=>{
+      const b = document.getElementById('sync-tab-' + k);
+      if(b){ b.style.background = k === t ? '#111' : 'transparent'; b.style.color = k === t ? '#fff' : '#555'; }
+      const box = document.getElementById('sync-' + k + '-box');
+      if(box) box.style.display = k === t ? 'flex' : 'none';
+    });
+  };
+
+  window.ghConnect = async function(){
+    const inp = document.getElementById('sync-gh-token');
+    const t = (inp.value || '').replace(/\s+/g, '').trim() || tok();
+    if(!TOKEN_RE.test(t)){ alert('הטוקן לא נראה תקין. הוא אמור להתחיל ב-ghp_ ולהכיל כ-40 תווים.'); return; }
+    status('connecting', 'בודק את הטוקן מול GitHub…');
+    let r;
+    try{ r = await fetch(API + '/user', { headers:{ Authorization:'Bearer ' + t, Accept:'application/vnd.github+json' }, cache:'no-store' }); }
+    catch(e){ D.err = errText(e); status('error', '⚠️ ' + D.err); return; }
+    if(!r.ok){ D.err = errText(r); status('error', '⚠️ ' + D.err); return; }
+    try{ D.user = (await r.json()).login || ''; }catch(e){}
+    try{ if(D.user) localStorage.setItem('afkon_gh_user', D.user); }catch(e){}
+    const scopes = (r.headers.get('X-OAuth-Scopes') || '').split(',').map(s=>s.trim()).filter(Boolean);
+    if(scopes.length && scopes.indexOf('gist') === -1){
+      D.err = 'לטוקן אין הרשאת gist. צור טוקן חדש וסמן בו את gist.'; status('error', '⚠️ ' + D.err); return;
+    }
+    D.warn = scopes.filter(s=>s !== 'gist').length
+      ? 'לטוקן יש הרשאות מיותרות (' + scopes.filter(s=>s !== 'gist').join(', ') + '). מומלץ ליצור טוקן עם gist בלבד.' : '';
+
+    // מעבר מ-Firebase ל-GitHub
+    try{ if(typeof disconnectSync === 'function') disconnectSync(); }catch(e){}
+    if(t !== tok()) localStorage.removeItem(K_GIST);   // טוקן חדש — מאתרים את הקובץ מחדש בחשבון
+    localStorage.setItem(K_TOKEN, t);
+    localStorage.setItem(K_MODE, 'github');
+    inp.value = '';
+    inp.placeholder = '✓ טוקן שמור במכשיר';
+    stop(); etag = ''; lastRemoteTs = 0;
+    start();
+  };
+
+  window.ghSyncNow = function(){ if(!on){ if(!start()) alert('הזן קודם טוקן ולחץ "התחבר"'); } else cycle(true); };
+
+  window.ghDisconnect = function(){
+    stop();
+    try{ localStorage.removeItem(K_MODE); }catch(e){}
+    status('off', 'הסנכרון דרך GitHub נותק. הטוקן נשאר שמור במכשיר — "התחבר" יחבר מחדש.');
+  };
+
+  window.ghForget = function(e){
+    if(e) e.preventDefault();
+    if(!confirm('למחוק את הטוקן מהמכשיר הזה? הסנכרון ייעצר.')) return;
+    stop();
+    [K_TOKEN, K_GIST, K_MODE].forEach(k=>{ try{ localStorage.removeItem(k); }catch(err){} });
+    D.user = ''; D.warn = ''; D.err = '';
+    const inp = document.getElementById('sync-gh-token'); if(inp) inp.placeholder = 'ghp_…';
+    status('off');
+  };
+
+  /* QR לחיבור מכשיר נוסף — מכיל את הטוקן ואת מזהה הקובץ */
+  window.ghShowQR = function(){
+    const box = document.getElementById('sync-gh-qr');
+    if(box.style.display === 'block'){ box.style.display = 'none'; return; }
+    if(!tok()){ alert('חבר קודם את המכשיר הזה ל-GitHub'); return; }
+    const text = 'AFK1|' + tok() + '|' + gid() + '|';
+    box.innerHTML = '<div style="background:#fff;border:1.5px solid #eee;border-radius:8px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;">'
+      + qrImgMM(text, 45, 'M')
+      + '<div style="color:#b91c1c;font-weight:700;text-align:center;">הקוד מכיל את הטוקן — אל תצלם ואל תשלח אותו. ייסגר אוטומטית בעוד 2 דקות.</div></div>';
+    box.style.display = 'block';
+    clearTimeout(qrT);
+    qrT = setTimeout(()=>{ box.style.display = 'none'; box.innerHTML = ''; }, 120000);
+  };
+
+  /* קליטת קוד החיבור מסריקה (הסורק "מקליד" לתוך השדה) או מהדבקה */
+  window.ghPairInput = function(el){
+    const m = String(el.value || '').trim().match(/^AFK1\|([A-Za-z0-9_]+)\|([0-9a-fA-F]*)\|$/);
+    if(!m) return;
+    el.value = '';
+    const t = m[1];
+    if(m[2]) localStorage.setItem(K_GIST, m[2]);
+    document.getElementById('sync-gh-token').value = t;
+    // שומרים את מזהה הקובץ גם כשהטוקן חדש למכשיר
+    const keepGist = m[2];
+    window.ghConnect().then(()=>{ if(keepGist && !gid()){ localStorage.setItem(K_GIST, keepGist); cycle(false); } });
+  };
+
+  /* כפתור "סנכרן עכשיו" הכללי והחלונית — מותאמים למנוע הפעיל */
+  const fbSyncNow = window.syncNow;
+  window.syncNow = function(){ return on ? cycle(true) : fbSyncNow && fbSyncNow(); };
+  const fbSave = window.saveSyncSettings;
+  window.saveSyncSettings = function(){
+    if(on){ stop(); try{ localStorage.removeItem(K_MODE); }catch(e){} }
+    return fbSave && fbSave();
+  };
+  const fbOpen = window.openSyncPanel;
+  window.openSyncPanel = function(){
+    const r = fbOpen && fbOpen.apply(this, arguments);
+    const mode = localStorage.getItem(K_MODE);
+    const hasFb = !!localStorage.getItem('afkon_fb_cfg');
+    window.ghShowTab(mode === 'github' || !hasFb ? 'gh' : 'fb');
+    const inp = document.getElementById('sync-gh-token');
+    if(inp) inp.placeholder = tok() ? '✓ טוקן שמור במכשיר' : 'ghp_…';
+    ghInfo();
+    return r;
+  };
+
+
+  /* ═══ טוקן מוצפן בסיסמה — כניסה מכל מחשב ═══
+     הטוקן מוצפן במכשיר (PBKDF2 + AES-GCM) ונשמר ב-Gist בחשבון.
+     בלי הסיסמה הקובץ הוא רצף אקראי; GitHub לא מזהה בו טוקן ולכן לא מבטל אותו. */
+  const KEY_FILE = 'afkon-labels-key.json', PBKDF2_IT = 310000, K_USER = 'afkon_gh_user';
+  const b64  = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+  const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  async function pwKey(pass, salt, it){
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:it, hash:'SHA-256' },
+                                   base, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  }
+  async function seal(token, pass){
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await pwKey(pass, salt, PBKDF2_IT);
+    const ct  = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(token));
+    return { app:'afkon-labels', v:1, kdf:'PBKDF2-SHA256', it:PBKDF2_IT, s:b64(salt), i:b64(iv), c:b64(ct) };
+  }
+  async function unseal(o, pass){
+    const key = await pwKey(pass, ub64(o.s), o.it || PBKDF2_IT);
+    const pt  = await crypto.subtle.decrypt({ name:'AES-GCM', iv:ub64(o.i) }, key, ub64(o.c));
+    return new TextDecoder().decode(pt);
+  }
+  function pwMsg(t, ok){
+    const el = document.getElementById('sync-pw-msg');
+    if(el){ el.textContent = t; el.style.color = ok ? '#166534' : ok === false ? '#b91c1c' : '#374151'; }
+  }
+
+  /* במכשיר המחובר: הצפנה ושמירה ב-Gist ציבורי (התוכן מוצפן) */
+  window.ghSeal = async function(){
+    if(!tok()){ pwMsg('חבר קודם את המכשיר הזה עם טוקן', false); return; }
+    if(!(window.crypto && crypto.subtle)){ pwMsg('הדפדפן לא תומך בהצפנה — פתח את האפליקציה בכתובת https', false); return; }
+    const p1 = document.getElementById('sync-pw-new').value, p2 = document.getElementById('sync-pw-new2').value;
+    if(p1.length < 10){ pwMsg('הסיסמה קצרה מדי — לפחות 10 תווים', false); return; }
+    if(p1 !== p2){ pwMsg('שתי הסיסמאות לא זהות', false); return; }
+    try{
+      pwMsg('מצפין ושומר…');
+      const content = JSON.stringify(await seal(tok(), p1));
+      const r = await api('/gists?per_page=100'); if(!r.ok) throw r;
+      const g = (await r.json() || []).find(x => x && x.files && x.files[KEY_FILE]);
+      const body = { files:{ [KEY_FILE]:{ content } } };
+      const w = g
+        ? await api('/gists/' + g.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
+        : await api('/gists', { method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(Object.assign({ description:'Afcon labels — password-encrypted key', public:true }, body)) });
+      if(!w.ok) throw w;
+      document.getElementById('sync-pw-new').value = '';
+      document.getElementById('sync-pw-new2').value = '';
+      pwMsg('✓ נשמר. בכל מחשב: ☁️ ← GitHub ← שם משתמש "' + (D.user || '') + '" + הסיסמה.', true);
+    }catch(e){ pwMsg('⚠️ ' + errText(e), false); }
+  };
+
+  /* במחשב חדש: משיכת הקובץ המוצפן ופתיחתו בסיסמה */
+  window.ghUnseal = async function(){
+    const u = document.getElementById('sync-pw-user').value.trim().replace(/^@/, '');
+    const p = document.getElementById('sync-pw-pass').value;
+    if(!u || !p){ pwMsg('הזן שם משתמש וסיסמה', false); return; }
+    if(!(window.crypto && crypto.subtle)){ pwMsg('הדפדפן לא תומך בהצפנה — פתח את האפליקציה בכתובת https', false); return; }
+    try{
+      pwMsg('מחפש את המפתח בחשבון ' + u + '…');
+      const r = await fetch(API + '/users/' + encodeURIComponent(u) + '/gists?per_page=100', { cache:'no-store' });
+      if(r.status === 404){ pwMsg('שם המשתמש לא נמצא ב-GitHub', false); return; }
+      if(!r.ok) throw r;
+      const g = (await r.json() || []).find(x => x && x.files && x.files[KEY_FILE]);
+      if(!g){ pwMsg('לא נמצא טוקן מוצפן בחשבון. במכשיר המחובר לחץ קודם "שמור טוקן מוצפן בחשבון".', false); return; }
+      const raw = await fetch(g.files[KEY_FILE].raw_url, { cache:'no-store' });
+      const o = JSON.parse(await raw.text());
+      let t;
+      try{ t = await unseal(o, p); }catch(e){ pwMsg('הסיסמה שגויה', false); return; }
+      if(!TOKEN_RE.test(t)){ pwMsg('הקובץ המוצפן פגום — שמור אותו מחדש במכשיר המחובר', false); return; }
+      localStorage.setItem(K_USER, u);
+      document.getElementById('sync-pw-pass').value = '';
+      document.getElementById('sync-gh-token').value = t;
+      pwMsg('✓ הסיסמה נכונה — מתחבר…', true);
+      await window.ghConnect();
+      pwMsg('✓ המחשב מחובר. הטוקן נשמר בדפדפן הזה, ואין צורך להקליד שוב.', true);
+    }catch(e){ pwMsg('⚠️ ' + errText(e), false); }
+  };
+
+  /* שם המשתמש — מהכתובת (xxx.github.io), או מהחיבור האחרון */
+  function pwPrefill(){
+    const el = document.getElementById('sync-pw-user');
+    if(!el || el.value) return;
+    let u = '';
+    try{ u = localStorage.getItem(K_USER) || ''; }catch(e){}
+    if(!u){ const m = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i); if(m) u = m[1]; }
+    el.value = u;
+  }
+  pwPrefill();
+
+  // אתחול
+  if(localStorage.getItem(K_MODE) === 'github' && tok()) start();
+  ghInfo();
+})();
 
 setTimeout(catShowState, 1800);
 setInterval(catShowState, 5000);

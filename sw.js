@@ -4,7 +4,7 @@
    בכל עדכון גרסה של האפליקציה יש להעלות את המספר כאן,
    כדי שהדפדפן יוריד את הקובץ החדש במקום להגיש את הישן.
    ═══════════════════════════════════════════════════ */
-const CACHE = 'afkon-labels-v6.9';
+const CACHE = 'afkon-labels-v7.0';
 
 /* קבצי הליבה — נשמרים בהתקנה */
 const CORE = [
@@ -49,8 +49,8 @@ self.addEventListener('fetch', e=>{
 
   const url = new URL(req.url);
 
-  /* Firebase ותעבורת סנכרון — תמיד מהרשת, לעולם לא מהמטמון */
-  if(/firebaseio|firebasedatabase|googleapis\.com\/identitytoolkit/.test(url.hostname)) return;
+  /* Firebase, GitHub ותעבורת סנכרון — תמיד מהרשת, לעולם לא מהמטמון */
+  if(/firebaseio|firebasedatabase|identitytoolkit|api\.github\.com|githubusercontent/.test(url.hostname)) return;
 
   /* דף האפליקציה: קודם רשת (כדי לקבל עדכונים), ובנפילה — מהמטמון */
   if(req.mode === 'navigate' || url.pathname.endsWith('/index.html')){
