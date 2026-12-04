@@ -845,9 +845,9 @@
         <div><strong>1. במכשיר המחובר</strong> (המחשב):</div>
         <button type="button" onclick="ghShowQR()" style="font-family:Heebo;font-size:12.5px;font-weight:700;background:#0891b2;color:#fff;border:none;border-radius:6px;padding:9px 14px;cursor:pointer;width:fit-content;">▦ הצג קוד QR לחיבור</button>
         <div id="sync-gh-qr" style="display:none;"></div>
-        <div><strong>2. במכשיר החדש:</strong> פתח את האפליקציה ← ☁️ ← GitHub, לחץ בתוך השדה הבא, וסרוק את הקוד שעל מסך המחשב עם הסורק.</div>
+        <div><strong>2. במכשיר החדש:</strong><br>📱 <strong>טלפון</strong> — צלם את הקוד במצלמה הרגילה ולחץ על הקישור. האפליקציה תיפתח ותתחבר לבד.<br>📟 <strong>Zebra</strong> — פתח את האפליקציה ← ☁️ ← GitHub, לחץ בשדה הבא וסרוק עם הסורק.</div>
         <input id="sync-gh-pair" type="text" autocomplete="off" spellcheck="false" oninput="ghPairInput(this)"
-          placeholder="לחץ כאן וסרוק את קוד ה-QR"
+          placeholder="📟 Zebra: לחץ כאן וסרוק את קוד ה-QR"
           style="font-family:monospace;font-size:14px;padding:9px 12px;border:1.5px dashed #0891b2;border-radius:8px;direction:ltr;text-align:left;">
       </div>
     </details>
@@ -7363,7 +7363,7 @@ let liveApplying = false;
 let liveTimer = null;
 let liveOutAt = 0, liveInAt = 0;      // מתי נשלח / התקבל בפעם האחרונה
 let liveOutRaw = '', liveInRaw = '', liveApplied = 0;
-const LIVE_VER = '7.0';   // מקור האמת היחיד למספר הגרסה
+const LIVE_VER = '7.1';   // מקור האמת היחיד למספר הגרסה
 const LIVE_KEY = 'afkon_live';
 
 /* שורת אבחון — מראה אם ההקלדה באמת יוצאת ונכנסת */
@@ -7823,8 +7823,9 @@ tplRender('sku');
     }).catch(()=>{});
 
     let reloading = false;
+    const hadController = !!navigator.serviceWorker.controller;   // בביקור ראשון אין מה לרענן
     navigator.serviceWorker.addEventListener('controllerchange', ()=>{
-      if(reloading) return;
+      if(reloading || !hadController) return;
       reloading = true;
       location.reload();
     });
@@ -8235,22 +8236,111 @@ function catImportFile(input){
     pushT = setTimeout(()=>cycle(true), 1500);
   }
 
+
+  /* ═══ ערוץ הקלדה חיה דרך GitHub ═══
+     Gist פרטי נפרד וקטן, כדי שכל הקלדה לא תוריד את כל הקטלוג.
+     שליחה לכל היותר פעם ב-4 שניות (GitHub מגביל כתיבות תכופות),
+     ובדיקה כל 3 שניות — בדיקה שלא השתנתה מחזירה 304 ואינה נספרת. */
+  const LIVE_FILE = 'afkon-labels-live.json', K_LGIST = 'afkon_gh_live_gist';
+  const LIVE_MIN_GAP = 4000, LIVE_POLL_MS = 3000;
+  let liveEtag = '', liveLastOut = 0, livePending = null, liveSendT = null, livePollT = null;
+  let liveBusy = false, liveSeenT = 0, liveBaseline = false;
+  const lgid = ()=> { try{ return localStorage.getItem(K_LGIST) || ''; }catch(e){ return ''; } };
+
+  async function ensureLiveGist(){
+    let id = lgid();
+    if(id) return id;
+    const r = await api('/gists?per_page=100'); if(!r.ok) throw r;
+    const g = (await r.json() || []).find(x => x && x.files && x.files[LIVE_FILE]);
+    if(g) id = g.id;
+    else {
+      const c = await api('/gists', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ description:'Afcon labels — live form (do not edit)', public:false,
+                               files:{ [LIVE_FILE]:{ content:'{"v":{}}' } } }) });
+      if(!c.ok) throw c;
+      id = (await c.json()).id;
+    }
+    localStorage.setItem(K_LGIST, id);
+    liveEtag = '';
+    return id;
+  }
+
+  async function liveFlush(){
+    liveSendT = null;
+    if(!on || !livePending) return;
+    if(liveBusy){ liveSendT = setTimeout(liveFlush, 500); return; }
+    const payload = livePending; livePending = null;
+    liveBusy = true;
+    try{
+      const id = await ensureLiveGist();
+      liveLastOut = Date.now();
+      const r = await api('/gists/' + id, { method:'PATCH', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ files:{ [LIVE_FILE]:{ content: JSON.stringify(payload) } } }) });
+      if(r.status === 404){ localStorage.removeItem(K_LGIST); throw r; }
+      if(!r.ok) throw r;
+      liveEtag = '';
+      D.liveOut = (D.liveOut || 0) + 1;
+    }catch(e){ D.err = 'הקלדה חיה: ' + errText(e); }
+    finally{ liveBusy = false; }
+  }
+
+  /* נקרא מ-livePush של האפליקציה בכל הקלדה */
+  function ghLiveSend(payload){
+    if(!on) return false;
+    livePending = payload;
+    if(!liveSendT){
+      const wait = Math.max(0, LIVE_MIN_GAP - (Date.now() - liveLastOut));
+      liveSendT = setTimeout(liveFlush, wait);
+    }
+    return true;
+  }
+
+  async function livePoll(){
+    clearTimeout(livePollT);
+    if(!on) return;
+    if(!document.hidden && !liveBusy){
+      try{
+        const id = await ensureLiveGist();
+        const r = await api('/gists/' + id, { headers: liveEtag ? { 'If-None-Match': liveEtag } : {} });
+        if(r.status === 404){ localStorage.removeItem(K_LGIST); liveEtag = ''; }
+        else if(r.ok && r.status !== 304){
+          liveEtag = r.headers.get('ETag') || '';
+          const f = (await r.json()).files || {};
+          let o = null; try{ o = JSON.parse((f[LIVE_FILE] || {}).content || 'null'); }catch(e){}
+          if(o && o.v && o.d && o.d !== devId() && (o.t || 0) > liveSeenT){
+            liveSeenT = o.t || 0;
+            // בחיבור הראשון רק מסמנים נקודת התחלה — לא דורסים את הטופס בנתונים ישנים
+            if(liveBaseline && !livePending && typeof liveApply === 'function'){
+              liveApply(JSON.stringify(o));
+              D.liveIn = Date.now();
+            }
+          }
+          liveBaseline = true;
+        } else if(r.status === 304) liveBaseline = true;
+      }catch(e){}
+    }
+    livePollT = setTimeout(livePoll, LIVE_POLL_MS);
+  }
+
   function start(){
     if(!tok() || !core()) return false;
     on = true; window._ghActive = true;
     lastSnap = '';                 // מחזור ראשון תמיד מאחד ודוחף
+    liveBaseline = false; liveEtag = '';
+    window._liveSend = ghLiveSend;
     status('connecting', 'מתחבר ל-GitHub…');
-    cycle(false).then(schedulePoll);
+    cycle(false).then(schedulePoll).then(livePoll);
     return true;
   }
   function stop(){
     on = false; window._ghActive = false;
-    clearTimeout(pollT); clearTimeout(pushT);
+    clearTimeout(pollT); clearTimeout(pushT); clearTimeout(livePollT); clearTimeout(liveSendT); liveSendT = null;
+    if(window._liveSend === ghLiveSend) window._liveSend = null;
   }
 
   // גלאי שינויים מקומיים
   setInterval(()=>{ if(on && !busy && snap() !== lastSnap) schedulePush(); }, 1500);
-  document.addEventListener('visibilitychange', ()=>{ if(on && !document.hidden){ cycle(false); schedulePoll(); } });
+  document.addEventListener('visibilitychange', ()=>{ if(on && !document.hidden){ cycle(false); schedulePoll(); livePoll(); } });
   window.addEventListener('online', ()=>{ if(on) cycle(false); });
 
   function ghToast(text){
@@ -8276,6 +8366,7 @@ function catImportFile(input){
       +   (D.user ? ' · חשבון: <strong style="direction:ltr;display:inline-block;">' + esc(D.user) + '</strong>' : '') + '</div>'
       + '<div>קובץ סנכרון: <strong style="direction:ltr;display:inline-block;">' + (gid() ? esc(gid().slice(0,8)) + '…' : '—') + '</strong></div>'
       + '<div>⬆ נשלח: ' + ago(D.lastOut) + ' · ⬇ התקבל ממכשיר אחר: ' + ago(D.lastIn) + '</div>'
+      + '<div style="color:#0891b2;">⌨️ הקלדה חיה — נשלחו: ' + (D.liveOut || 0) + ' · התקבל: ' + ago(D.liveIn) + ' <span style="color:#9ca3af;">(השהיה של כ-5 שניות)</span></div>'
       + (D.warn ? '<div style="color:#b45309;">⚠ ' + esc(D.warn) + '</div>' : '')
       + (D.err  ? '<div style="color:#b91c1c;">⚠ ' + esc(D.err) + '</div>' : '');
   }
@@ -8343,18 +8434,26 @@ function catImportFile(input){
     const box = document.getElementById('sync-gh-qr');
     if(box.style.display === 'block'){ box.style.display = 'none'; return; }
     if(!tok()){ alert('חבר קודם את המכשיר הזה ל-GitHub'); return; }
-    const text = 'AFK1|' + tok() + '|' + gid() + '|';
+    // קישור — מצלמת טלפון פותחת אותו ישר באפליקציה; סורק ה-Zebra "מקליד" אותו לשדה
+    const text = location.origin + location.pathname + '#afk1=' + tok() + '~' + gid() + '~';
     box.innerHTML = '<div style="background:#fff;border:1.5px solid #eee;border-radius:8px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;">'
       + qrImgMM(text, 45, 'M')
-      + '<div style="color:#b91c1c;font-weight:700;text-align:center;">הקוד מכיל את הטוקן — אל תצלם ואל תשלח אותו. ייסגר אוטומטית בעוד 2 דקות.</div></div>';
+      + '<div style="font-weight:700;text-align:center;color:#374151;">📱 טלפון: כוון את המצלמה לקוד ולחץ על הקישור שמופיע<br>📟 Zebra: לחץ בשדה "סרוק כאן" במסופון וסרוק</div>'
+      + '<div style="color:#b91c1c;font-weight:700;text-align:center;">הקוד מכיל את הטוקן — אל תשמור צילום שלו ואל תשלח אותו. ייסגר אוטומטית בעוד 2 דקות.</div></div>';
     box.style.display = 'block';
     clearTimeout(qrT);
     qrT = setTimeout(()=>{ box.style.display = 'none'; box.innerHTML = ''; }, 120000);
   };
 
+  /* פענוח קוד חיבור: קישור עם ‎#afk1=טוקן~קובץ~‎ או הפורמט הישן AFK1|טוקן|קובץ| */
+  function ghParsePair(v){
+    let t = String(v || '').trim();
+    try{ t = decodeURIComponent(t); }catch(e){}
+    return t.match(/#afk1=([A-Za-z0-9_]+)~([0-9a-fA-F]*)~$/) || t.match(/^AFK1\|([A-Za-z0-9_]+)\|([0-9a-fA-F]*)\|$/);
+  }
   /* קליטת קוד החיבור מסריקה (הסורק "מקליד" לתוך השדה) או מהדבקה */
   window.ghPairInput = function(el){
-    const m = String(el.value || '').trim().match(/^AFK1\|([A-Za-z0-9_]+)\|([0-9a-fA-F]*)\|$/);
+    const m = ghParsePair(el.value);
     if(!m) return;
     el.value = '';
     const t = m[1];
@@ -8477,7 +8576,32 @@ function catImportFile(input){
   pwPrefill();
 
   // אתחול
-  if(localStorage.getItem(K_MODE) === 'github' && tok()) start();
+  let _pairAtLoad = /#afk1=/.test(location.hash); try{ _pairAtLoad = _pairAtLoad || !!sessionStorage.getItem('afkon_pair'); }catch(e){}
+  /* נפתח מסריקת QR במצלמה — הקישור מכיל את הטוקן אחרי #, שלא נשלח לשום שרת.
+     מוחקים אותו מהכתובת מיד, ומתחברים. */
+  (function fromLink(){
+    let m = ghParsePair(location.hash);
+    if(m){
+      // שומרים לשונית־זמנית: אם הדף נטען מחדש באמצע (התקנת מצב אופליין), הקוד לא אובד
+      try{ sessionStorage.setItem('afkon_pair', JSON.stringify([m[1], m[2] || ''])); }catch(e){}
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){ location.hash = ''; }
+    } else {
+      try{ const p = JSON.parse(sessionStorage.getItem('afkon_pair') || 'null'); if(p) m = [null, p[0], p[1]]; }catch(e){}
+    }
+    if(!m) return;
+    if(m[2]) localStorage.setItem(K_GIST, m[2]);
+    setTimeout(()=>{
+      try{ sessionStorage.removeItem('afkon_pair'); }catch(e){}
+      try{ window.openSyncPanel(); }catch(e){}
+      document.getElementById('sync-gh-token').value = m[1];
+      const keep = m[2];
+      window.ghConnect().then(()=>{
+        if(keep && !gid()){ localStorage.setItem(K_GIST, keep); cycle(false); }
+        ghToast('✓ המכשיר חובר לסנכרון GitHub');
+      });
+    }, 600);
+  })();
+  if(localStorage.getItem(K_MODE) === 'github' && tok() && !_pairAtLoad) start();
   ghInfo();
 })();
 
