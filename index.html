@@ -1000,13 +1000,17 @@
 
     <button class="add-row-btn" onclick="addRow()">＋ הוסף שורה</button>
 
-    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#374151;font-weight:700;margin-top:10px;cursor:pointer;">
-      <input type="checkbox" id="c-qr-on" onchange="buildContents()" style="width:16px;height:16px;cursor:pointer;">
-      עיצוב עם קוד QR ומשבצות כמות למילוי ביד (מדבקה נפרדת לכל פריט)
-    </label>
+    <div class="form-group" style="margin-top:10px;">
+      <label>עיצוב המדבקה</label>
+      <select id="c-design" onchange="contDesignChanged()" style="font-family:Heebo,sans-serif;font-size:14px;padding:8px 10px;border:1.5px solid #ddd;border-radius:6px;outline:none;width:100%;">
+        <option value="bc">פריט אחד למדבקה — מק״ט, תיאור וברקוד</option>
+        <option value="qr">פריט אחד למדבקה — קוד QR ומשבצות כמות</option>
+        <option value="table">כל הפריטים בטבלה אחת</option>
+      </select>
+    </div>
     <div id="c-qr-note" style="font-size:11.5px;color:#6b7280;line-height:1.7;"></div>
 
-    <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:#374151;font-weight:700;margin-top:4px;cursor:pointer;">
+    <label id="c-bc-wrap" style="display:none;align-items:center;gap:7px;font-size:12.5px;color:#374151;font-weight:700;margin-top:4px;cursor:pointer;">
       <input type="checkbox" id="c-bc-on" checked onchange="buildContents()" style="width:16px;height:16px;cursor:pointer;">
       ברקוד לסריקה של מספר התעודה בתחתית המדבקה
     </label>
@@ -1401,7 +1405,8 @@
       <strong>קטלוג מוצרים מאקסל</strong> — A=מק"ט, B=תיאור. נשמר אוטומטית<br>
       <strong>חיפוש דו-כיווני</strong> — חפש במק"ט או בתיאור — ממלא את שני השדות<br>
       <strong>עמודת כמות</strong> + סיכום פריטים ויחידות בתחתית<br>
-      <strong>ברקוד מספר תעודה</strong> — CODE128 לסריקה בתחתית המדבקה (ניתן לכבות)<br>
+      <strong>3 עיצובים</strong> — פריט אחד עם מק״ט, תיאור וברקוד (ברירת מחדל) | פריט אחד עם QR ומשבצות כמות | טבלה אחת לכל הפריטים<br>
+      <strong>ברקוד מספר תעודה</strong> — בעיצוב הטבלה, CODE128 בתחתית המדבקה (ניתן לכבות)<br>
       <strong>ניהול שורות</strong> — ＋ להוסיף | ✕ למחוק | מדבקה אחת עם גלילה פנימית
     </div>
   </div>
@@ -3133,48 +3138,70 @@ function buildContents(){
 
   if(!rows.length){ alert('הוסף לפחות פריט אחד'); return; }
 
-  const qrOn  = document.getElementById('c-qr-on').checked;
-  const note  = document.getElementById('c-qr-note');
+  const design = contDesign();
+  const note   = document.getElementById('c-qr-note');
   const bcNote = document.getElementById('c-bc-note');
   if(bcNote){
     const bcOn = document.getElementById('c-bc-on')?.checked;
-    bcNote.innerHTML = !bcOn ? ''
-      : qrOn ? 'בעיצוב עם QR הסריקה היא של ה-QR (מק״ט) — הברקוד של התעודה מופיע רק בעיצוב הטבלה.'
-      : doc  ? '<span style="color:#166534;">✓ ברקוד יקודד: <b>' + esc(doc) + '</b></span>'
-             : '<span style="color:#b45309;">⚠️ הזן מספר תעודה כדי שיודפס ברקוד.</span>';
+    bcNote.innerHTML = (design !== 'table' || !bcOn) ? ''
+      : doc ? '<span style="color:#166534;">✓ ברקוד יקודד: <b>' + esc(doc) + '</b></span>'
+            : '<span style="color:#b45309;">⚠️ הזן מספר תעודה כדי שיודפס ברקוד.</span>';
   }
 
-  // ── עם QR: פיצול אוטומטי — פריט אחד לכל מדבקה ──
-  const groups = [];
-  if(qrOn && rows.length > CONT_QR_MAX){
-    for(let i = 0; i < rows.length; i += CONT_QR_MAX) groups.push(rows.slice(i, i + CONT_QR_MAX));
-  } else {
-    groups.push(rows);
-  }
+  // ── פריט אחד לכל מדבקה (ברקוד / QR), או טבלה אחת לכל הפריטים ──
+  const groups = (design === 'table') ? [rows] : rows.map(r => [r]);
 
   if(note){
-    if(!qrOn) note.innerHTML = '';
-    else if(groups.length > 1)
-      note.innerHTML = '<span style="color:#b45309;">⚠️ בעיצוב עם QR מודפס פריט אחד בכל מדבקה. '
-        + rows.length + ' הפריטים חולקו אוטומטית ל-<strong>' + groups.length + ' מדבקות</strong>.</span>';
-    else note.innerHTML = 'ה-QR מקודד את המק״ט בלבד · פריט אחד למדבקה';
-    if(qrOn && window._contQrMM) note.innerHTML += ' · גודל בפועל: <strong>' + window._contQrMM + ' מ״מ</strong>';
+    if(design === 'table') note.innerHTML = '';
+    else if(design === 'bc'){
+      const bad = rows.filter(r => r.mk && !C128.canEncode(r.mk)).length;
+      const noMk = rows.filter(r => !r.mk).length;
+      note.innerHTML = 'הברקוד (CODE128) מקודד את המק״ט · ' + groups.length + ' מדבקות'
+        + (bad  ? '<br><span style="color:#b45309;">⚠️ ב-' + bad + ' פריטים יש תו שלא ניתן לקודד — יקודד רק החלק הנתמך.</span>' : '')
+        + (noMk ? '<br><span style="color:#b45309;">⚠️ ' + noMk + ' פריטים בלי מק״ט — יודפסו בלי ברקוד.</span>' : '');
+    } else {
+      note.innerHTML = 'ה-QR מקודד את המק״ט בלבד · ' + groups.length + ' מדבקות'
+        + (window._contQrMM ? ' · גודל בפועל: <strong>' + window._contQrMM + ' מ״מ</strong>' : '');
+    }
   }
 
   const area=document.getElementById('preview-area');
   area.innerHTML='<div class="section-title">📋 מדבקת תכולה</div>';
 
-  groups.forEach((g, gi)=> area.appendChild(contLabel(g, doc, qrOn, gi, groups.length)));
+  groups.forEach((g, gi)=> area.appendChild(contLabel(g, doc, design, gi, groups.length)));
   showPrintCount(groups.length, rows.length);
 }
 
 /* בניית מדבקת תכולה אחת */
-function contLabel(rows, doc, qrOn, gi, gTotal){
+/* העיצוב הנבחר — נשמר במכשיר */
+function contDesign(){
+  const el = document.getElementById('c-design');
+  return el && ['bc','qr','table'].indexOf(el.value) !== -1 ? el.value : 'bc';
+}
+function contDesignChanged(){
+  const d = contDesign();
+  try{ localStorage.setItem('afkon_cont_design', d); }catch(e){}
+  const w = document.getElementById('c-bc-wrap');
+  if(w) w.style.display = (d === 'table') ? 'flex' : 'none';
+  if(d !== 'table'){ const n = document.getElementById('c-bc-note'); if(n) n.innerHTML = ''; }
+  if(document.querySelector('#preview-area .label-contents')) buildContents();
+}
+function loadContDesign(){
+  let d = 'bc';
+  try{ d = localStorage.getItem('afkon_cont_design') || 'bc'; }catch(e){}
+  const el = document.getElementById('c-design');
+  if(el){ el.value = d; if(el.selectedIndex < 0) el.value = 'bc'; }
+  const w = document.getElementById('c-bc-wrap');
+  if(w) w.style.display = (contDesign() === 'table') ? 'flex' : 'none';
+}
+
+function contLabel(rows, doc, design, gi, gTotal){
+  const qrOn = (design === 'qr');
   const itemCount = rows.length;
   const LBL_H = { '10x7':60, '10x5':50, '10x10':100, '15x10':100 }[currentSize] || 60;
 
   /* במדבקה נמוכה (10×5) עם ברקוד — מספר התעודה מודפס מתחת לברקוד בלבד, כדי לפנות מקום לפריטים */
-  const compactDoc = !qrOn && doc && LBL_H < 60 && document.getElementById('c-bc-on')?.checked;
+  const compactDoc = design === 'table' && doc && LBL_H < 60 && document.getElementById('c-bc-on')?.checked;
   const head = `
     <div style="background:#111;color:white;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:5px 14px;height:32px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden;">
       <span style="font-size:12px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📦 אפקון טכנולוגיות בע״מ</span>
@@ -3185,6 +3212,31 @@ function contLabel(rows, doc, qrOn, gi, gTotal){
 
   const d = document.createElement('div');
   d.className = 'label-contents';
+
+  if(design === 'bc'){
+    /* ── פריט אחד למדבקה: מק״ט גדול, תיאור, ומתחתיהם ברקוד המק״ט לכל הרוחב ── */
+    const r     = rows[0] || { mk:'', ds:'' };
+    const bcTxt = r.mk ? (C128.canEncode(r.mk) ? r.mk : bcClean(r.mk)) : '';
+    const bcSrc = bcTxt ? c128DataURL(bcTxt) : '';
+    const big   = LBL_H >= 90;
+    const low   = LBL_H < 60;
+    const bcMM  = big ? 30 : low ? 12 : 15;          // גובה הפסים
+    const L     = (r.mk || '').length;
+    const fsMk  = big ? (L<=10 ? 44 : L<=16 ? 34 : 26) : low ? (L<=10 ? 24 : L<=16 ? 19 : 15) : (L<=10 ? 30 : L<=16 ? 23 : 18);
+    const fsDs  = big ? 22 : low ? 13 : 15;
+    const clamp = big ? 3 : low ? 1 : 2;
+
+    d.innerHTML = head
+      + `<div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${big?'2.5mm':'1mm'};padding:${low?'1mm':'2mm'} 5mm;overflow:hidden;">
+           <div style="font-size:${fsMk}px;font-weight:900;color:#111;line-height:1.05;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;direction:ltr;unicode-bidi:plaintext;">${esc(r.mk || '—')}</div>
+           ${r.ds ? `<div style="font-size:${fsDs}px;font-weight:700;color:#111;line-height:1.2;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:${clamp};-webkit-box-orient:vertical;word-break:break-word;">${esc(r.ds)}</div>` : ''}
+         </div>`
+      + (bcSrc ? `<div style="border-top:2px solid #111;padding:1.5mm 6mm 1mm;flex-shrink:0;background:#fff;display:flex;flex-direction:column;align-items:center;">
+           <img src="${bcSrc}" alt="" style="width:100%;height:${bcMM}mm;display:block;image-rendering:pixelated;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+           <span style="font-size:${big?13:10}px;font-weight:900;color:#111;letter-spacing:2px;direction:ltr;font-family:monospace;line-height:1.2;">${esc(bcTxt)}</span>
+         </div>` : '');
+    return d;
+  }
 
   if(qrOn){
     /* ── עיצוב עם QR — פריט אחד למדבקה ──
@@ -4965,6 +5017,7 @@ onLocOptToggle();
 document.getElementById('it-date').value = new Date().toISOString().slice(0,10);
 document.getElementById('it-qty').value = 1;
 loadSavedItemQr();
+loadContDesign();
 
 /* ═══════════════════════════════════
    GLOBAL: סנכרון ענן בזמן אמת (Firebase)
@@ -7241,7 +7294,7 @@ let liveApplying = false;
 let liveTimer = null;
 let liveOutAt = 0, liveInAt = 0;      // מתי נשלח / התקבל בפעם האחרונה
 let liveOutRaw = '', liveInRaw = '', liveApplied = 0;
-const LIVE_VER = '6.8';   // מקור האמת היחיד למספר הגרסה
+const LIVE_VER = '6.9';   // מקור האמת היחיד למספר הגרסה
 const LIVE_KEY = 'afkon_live';
 
 /* שורת אבחון — מראה אם ההקלדה באמת יוצאת ונכנסת */
